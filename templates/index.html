@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f7">
+  <title>Procucev Speech-to-Text Studio</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
+  <script>
+    window.__APP_CONFIG__ = {
+      modelName: {{ stats.model_name | tojson }},
+      modelDevice: {{ stats.model_device | tojson }},
+      languageOptions: {{ language_options | tojson }},
+      initialStats: {{ stats | tojson }}
+    };
+  </script>
+</head>
+<body>
+  <main class="page">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Speech to Text</p>
+        <h1>Simple transcription dashboard</h1>
+        <p class="lede">
+          Record speech, see the live transcript, and keep a plain history of saved
+          sessions.
+        </p>
+      </div>
+
+      <div class="summary-grid" aria-label="App summary">
+        <article class="summary-item">
+          <span>Sessions</span>
+          <strong id="stat-sessions">{{ stats.total_sessions }}</strong>
+        </article>
+        <article class="summary-item">
+          <span>Words</span>
+          <strong id="stat-words">{{ stats.total_words }}</strong>
+        </article>
+        <article class="summary-item">
+          <span>Latest</span>
+          <strong id="stat-latest-title">{{ stats.latest_title or "None yet" }}</strong>
+          <small id="stat-latest-time">{{ stats.latest_created_at or "Waiting for first transcript" }}</small>
+        </article>
+        <article class="summary-item">
+          <span>Engine</span>
+          <strong>{{ stats.model_name }}</strong>
+          <small>{{ stats.model_device }}</small>
+        </article>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Recorder</p>
+          <h2>Start recording</h2>
+        </div>
+        <div class="status-pill idle" id="status-pill">Idle</div>
+      </div>
+
+      <div class="field-grid">
+        <label class="field">
+          <span>Session title</span>
+          <input id="session-title" type="text" placeholder="Transcription Apr 18, 14:30">
+        </label>
+
+        <label class="field">
+          <span>Language hint</span>
+          <select id="language-select">
+            {% for option in language_options %}
+            <option value="{{ option.value }}">{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+
+      <div class="control-row">
+        <button id="start-btn" class="btn btn-primary" type="button">Start recording</button>
+        <button id="stop-btn" class="btn btn-danger" type="button" disabled>Stop and save</button>
+        <button id="clear-btn" class="btn btn-ghost" type="button">Clear draft</button>
+      </div>
+
+      <div class="timer-row">
+        <span class="timer-label">Live timer</span>
+        <strong id="timer-value">00:00</strong>
+      </div>
+
+      <div class="meter">
+        <span id="meter-bar"></span>
+      </div>
+
+      <p class="helper-text">
+        Browser speech recognition is used first. Whisper upload fallback is still
+        available for local deployments.
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Live output</p>
+          <h2>Transcript</h2>
+        </div>
+        <button id="copy-live-btn" class="btn btn-ghost" type="button">Copy text</button>
+      </div>
+
+      <div id="live-transcript" class="transcript-box empty">
+        Your spoken words will appear here.
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">History</p>
+          <h2>Saved transcripts</h2>
+        </div>
+        <label class="search-box">
+          <span>Search</span>
+          <input id="search-input" type="search" placeholder="Search titles or transcript text">
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Transcript</th>
+              <th>Language</th>
+              <th>Words</th>
+              <th>Updated</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+
+      <p id="empty-state" class="empty-state hidden">
+        No saved transcripts yet. Record a sample to create the first history row.
+      </p>
+    </section>
+  </main>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+
+  <div id="edit-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Edit entry</p>
+          <h3 id="edit-modal-title">Update transcript</h3>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close edit dialog">X</button>
+      </div>
+
+      <form id="edit-form" class="modal-form">
+        <input id="edit-id" type="hidden">
+
+        <label class="field">
+          <span>Title</span>
+          <input id="edit-title" type="text" required>
+        </label>
+
+        <label class="field">
+          <span>Language</span>
+          <select id="edit-language">
+            {% for option in language_options %}
+            <option value="{{ option.value }}">{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Transcript</span>
+          <textarea id="edit-transcript" rows="10" required></textarea>
+        </label>
+
+        <div class="modal-actions">
+          <button id="delete-record-btn" class="btn btn-danger" type="button">Delete</button>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', path='app.js') }}" defer></script>
+</body>
+</html>
