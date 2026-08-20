@@ -7,6 +7,14 @@
   <title>Procucev Speech-to-Text Studio</title>
   <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
   <script>
+    (function() {
+      var storedTheme = localStorage.getItem('theme');
+      if (storedTheme) {
+        document.documentElement.setAttribute('data-theme', storedTheme);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
     window.__APP_CONFIG__ = {
       modelName: {{ stats.model_name | tojson }},
       modelDevice: {{ stats.model_device | tojson }},
@@ -18,8 +26,14 @@
 <body>
   <main class="page">
     <header class="app-header">
-      <div>
-        <p class="eyebrow">Speech to Text</p>
+      <div class="header-main">
+        <div class="header-top-row">
+          <p class="eyebrow">Speech to Text</p>
+          <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" aria-label="Toggle theme" title="Toggle dark/light mode">
+            <span class="theme-toggle-icon" id="theme-icon">🌙</span>
+            <span class="theme-toggle-text" id="theme-text">Dark mode</span>
+          </button>
+        </div>
         <h1>Simple transcription dashboard</h1>
         <p class="lede">
           Record speech, see the live transcript, and keep a plain history of saved
