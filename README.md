@@ -15,7 +15,7 @@ This repository implements a real-time speech-to-text web app for the Procucev a
 
 - Backend: FastAPI
 - Transcription: OpenAI Whisper
-- Database: SQLite
+- Database: MongoDB (Async via Motor)
 - Frontend: Vanilla HTML, CSS, and JavaScript
 
 ## Local Setup
@@ -26,7 +26,7 @@ This repository implements a real-time speech-to-text web app for the Procucev a
 python3 -m pip install -r requirements.txt
 ```
 
-2. Make sure `ffmpeg` is available on your machine.
+2. Make sure `ffmpeg` and `mongodb` are available and running.
 
 3. Run the app:
 
@@ -38,6 +38,8 @@ uvicorn app:app --reload
 
 ## Environment Variables
 
+- `MONGODB_URI` - MongoDB connection string, defaults to `mongodb://127.0.0.1:27017`
+- `MONGODB_DB_NAME` - MongoDB database name, defaults to `procucev_db`
 - `WHISPER_MODEL` - Whisper model name, defaults to `base`
 - `WHISPER_DEVICE` - Whisper device, defaults to `cpu`
 
